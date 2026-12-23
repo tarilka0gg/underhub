@@ -277,7 +277,7 @@ impl<'a> Gif<'a> {
         for row in 0..h {
             let canvas: &mut [u8] = &mut self.canvas;
             let to = &mut canvas[part(row)];
-            for (p, q) in to.chunks_exact_mut(4).zip(f.buffer[row * from..].chunks_exact(4)) {
+            for (p, q) in to.as_chunks_mut::<4>().0.iter_mut().zip(f.buffer[row * from..].as_chunks::<4>().0) {
                 if q[3] != 0 {
                     p.copy_from_slice(q);
                 }
