@@ -2248,8 +2248,13 @@ impl App {
                 self.ask_inbox();
             }
             // a run in progress is looked at again
-            let again = self.page().filter(|p| !p.loading && !p.long).and_then(|p| Some((p.doc.as_ref()?.again?, p.at)));
-            if let Some((s, at)) = again.filter(|_| self.focus && matches!(self.over, Over::None))
+            // (not behind a menu: nor is it waited for then, or the time that
+            // has passed would wake the loop over and over)
+            let again = self
+                .page()
+                .filter(|p| !p.loading && !p.long && self.focus && matches!(self.over, Over::None))
+                .and_then(|p| Some((p.doc.as_ref()?.again?, p.at)));
+            if let Some((s, at)) = again
                 && at.elapsed() > Duration::from_secs(s)
             {
                 self.load(self.here);
@@ -2269,7 +2274,7 @@ impl App {
             if let Some(n) = &self.note {
                 wait = wait.min(Duration::from_secs(6).saturating_sub(n.2.elapsed()));
             }
-            if let Some((s, at)) = again.filter(|_| self.focus) {
+            if let Some((s, at)) = again {
                 wait = wait.min(Duration::from_secs(s).saturating_sub(at.elapsed()));
             }
             if let Some(t) = self.trim {
