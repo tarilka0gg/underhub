@@ -1,0 +1,57 @@
+# One file that runs on any Linux. A tag v* makes a release; run by hand it only builds.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { arch: x86_64, os: ubuntu-24.04 }
+          - { arch: aarch64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.arch }}-unknown-linux-musl
+      NAME: hub-linux-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy musl-tools
+      - run: rustup toolchain install stable --profile minimal -t "$TARGET"
+      - name: The tag is the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - run: cargo test --locked --target "$TARGET"
+      - run: cargo build --release --locked --target "$TARGET"
+      - name: Pack
+        run: |
+          mkdir "$NAME"
+          cp "target/$TARGET/release/hub" README.md LICENSE "$NAME"
+          python3 tools/licenses.py "$TARGET" > "$NAME/THIRD-PARTY-LICENSES.txt"
+          file "$NAME/hub"
+          "$NAME/hub" --version
+          ! readelf -l "$NAME/hub" | grep INTERP
+          tar --owner=0 --group=0 -czf "$NAME.tar.gz" "$NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.tar.gz
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: |
+          sha256sum hub-linux-*.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "underhub ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md hub-linux-*.tar.gz SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -23,7 +23,14 @@ GitHub in the terminal: the pages of github.com, with their pictures, in one win
 
 ## Install
 
-Linux, with Rust 1.88 or newer:
+One file that runs on any 64-bit Linux (Intel, AMD or ARM):
+
+```sh
+curl -L https://github.com/tarilka0gg/underhub/releases/latest/download/hub-linux-$(uname -m).tar.gz | tar xz
+install -Dm755 hub-linux-$(uname -m)/hub ~/.local/bin/hub
+```
+
+Or build it, with Rust 1.88 or newer:
 
 ```sh
 ./install.sh        # builds, then copies hub to ~/.local/bin
