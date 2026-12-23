@@ -1,0 +1,32 @@
+[package]
+name = "underhub"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "GitHub in the terminal: every page of the desktop web, pictures drawn with underlay"
+license = "MIT"
+repository = "https://github.com/tarilka0gg/underhub"
+
+[[bin]]
+name = "hub"
+path = "src/main.rs"
+
+[dependencies]
+underlay = { git = "https://github.com/tarilka0gg/underlay", rev = "ef342725e1439cb6b8b11ced1838d20d3a67152d", default-features = false }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+resvg = "0.51"
+fast_image_resize = { version = "6.2", features = ["only_u8x4"] }
+gif = "0.14"
+ureq = { version = "3.5.2", default-features = false, features = ["rustls", "gzip"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+serde_json = { version = "1.0.145", features = ["preserve_order"] }
+base64 = "0.23.1"
+unicode-width = "0.2.2"
+libc = "0.2.191"
+rustix = { version = "1.1.6", default-features = false, features = ["std", "termios", "process", "pipe", "event", "shm", "fs", "stdio"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
